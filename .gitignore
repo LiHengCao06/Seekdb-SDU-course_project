@@ -30,3 +30,5 @@ models/
 *.pth
 *.safetensors
 _资料阅读/
+# Raw experiment output may contain private machine paths.
+labs/lab0/evidence/

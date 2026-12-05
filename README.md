@@ -2,7 +2,7 @@
 
 数据库系统综合应用实验：先完成关系数据库与借阅业务，再接入 SeekDB 中文语义检索（实验 0 + 实验 3）。
 
-**当前状态：规划与目录骨架。应用、SQL 和检索尚未实现，不能按可运行系统验收。**
+**当前状态：实验 0 核心流程与三个变式已运行通过；图书馆应用、SQL 和语义检索尚未实现。实验截图仍待补充，不能按完整系统验收。**
 
 ## 功能范围
 
@@ -23,6 +23,8 @@
 | [Git 协作规范](CONTRIBUTING.md) | pull、push、PR 与分支 |
 | [交流区](communication/README.md) | idea、review、决策与交接 |
 | [阶段性报告提纲](docs/reports/MIDTERM_OUTLINE.md) | 按老师模板组织真实进展 |
+| [实验 0](labs/lab0/README.md) | 基础脚本、真实结果与复现方法 |
+| [本机环境及清理](docs/LOCAL_ENVIRONMENT.md) | D 盘路径、安装清单与卸载顺序 |
 
 ## 目录
 

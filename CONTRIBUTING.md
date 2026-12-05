@@ -6,10 +6,10 @@
 | --- | --- | --- |
 | `main` | 可验收基线；初始化后不直接开发 | 负责人从 develop 集成 |
 | `develop` | 三人集成与联调 | 负责人审核 PR |
-| `feat/backend-core` | 负责人：服务端、鉴权、借阅事务 | PR → develop |
-| `feat/database-sql` | 队友 A：SQL、种子数据、数据库验证 | PR → develop |
-| `feat/frontend` | 队友 B：界面、演示与端到端验证 | PR → develop |
-| `feat/semantic-search` | 检索预留，M1 后细分 | PR → develop |
+| `feat/backend-core` | 负责人：框架、鉴权与读者端 | PR → develop |
+| `feat/database-sql` | 队友 A：SQL、借阅事务与统计 | PR → develop |
+| `feat/frontend` | 页面预留，按三份任务书划分文件 | PR → develop |
+| `feat/semantic-search` | 队友 B：图书管理、语义检索与同步 | PR → develop |
 | `docs/team-space` | 交流区预留；优先用个人 docs 分支 | PR → develop |
 
 预留分支从初始化基线创建，开始任务前同步 develop。可新建 `feat/<task>`、`fix/<task>`、`docs/<person>-<topic>`。不要多人写同一分支。

@@ -1,6 +1,6 @@
 # 实验 0 实测结果
 
-实测 UTC：20261205T092754Z；本地时区 Asia/Singapore。基准和三个任务均在真实 SeekDB 上执行，未使用 mock。
+实测 UTC：20261205T110908Z；本地时区 Asia/Singapore。基准和三个任务均在真实 SeekDB 上执行，未使用 mock。
 
 环境：Ubuntu 24.04.5 LTS，Python 3.12.3，pyseekdb 1.4.0.post1，pylibseekdb 1.4.1.post2。独立 .venv，pip check 通过。
 
@@ -26,6 +26,6 @@
 
 完整依赖快照见 [requirements.lock.txt](requirements.lock.txt)。精确安装位置与恢复信息另存本地 runtime；公开环境说明仅给出通用布局。
 
-## 尚未完成
+## 图片与后续路线
 
-指导书要求的终端运行截图、VS Code WSL 连接截图尚未采集；目前为原始运行日志和 JSON，不能冒充截图。后续实验 3、业务 SQL 与完整图书馆系统尚未实现。
+实验 0 五张真实输出展示页截图见 [证据目录](../../docs/evidence/lab0/README.md)。后续实验与三人工作包见 [计划与任务书](../../docs/tasks/README.md)。

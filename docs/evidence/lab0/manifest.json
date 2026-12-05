@@ -1,0 +1,27 @@
+{
+  "run": "20261205T110908Z",
+  "source": "Actual program stdout; paths redacted for sharing",
+  "capture": "Browser screenshot of evidence HTML; not terminal/VS Code UI",
+  "files": [
+    {
+      "file": "baseline.jpg",
+      "sha256": "7969bf5eb5d9e833926c1239bb7457279fbf823454826d8d8c2e010d59fb2cb4"
+    },
+    {
+      "file": "environment.jpg",
+      "sha256": "9de556f48abd0beee58df4ba238dcdbe985730a8de94925821dfcbedf85e6eaf"
+    },
+    {
+      "file": "task1_database.jpg",
+      "sha256": "2acdb036eb9cc2f27f1288bb8cf129644793087f1c68a76b78c5b0b9b7139309"
+    },
+    {
+      "file": "task2_banana.jpg",
+      "sha256": "277c0d34c7ba44fa1c4788b7c5bb2544f86a6752f52d234b7a991b8d8f0e06df"
+    },
+    {
+      "file": "task3_score95.jpg",
+      "sha256": "0c36407fc7274ae1a6b7a256ec9b7d09944f71f67a16caa98087d0b742d3e452"
+    }
+  ]
+}

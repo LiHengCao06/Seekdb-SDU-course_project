@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>任务二：使用香蕉向量查询</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#14243b;font-family:'Microsoft YaHei',sans-serif}
+main{width:1120px;margin:30px auto;background:white;border:1px solid #dfe4ea;padding:30px 36px}
+.eyebrow{font-size:15px;color:#596b80;letter-spacing:1px}h1{font-size:28px;margin:12px 0 18px}
+.meta{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;background:#eef5fb;font-size:15px}
+.pass{font-weight:700;color:#157052}pre{font:15px/1.65 Consolas,'Microsoft YaHei',monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f8fafc;border:1px solid #dde4ed;padding:20px;margin:20px 0}
+.note{font-size:13px;line-height:1.6;color:#58687b}nav a{display:inline-block;color:#245b91;font-size:14px;margin:5px 16px 5px 0}footer{border-top:1px solid #dde4ed;margin-top:18px;padding-top:12px;font-size:13px;color:#58687b}
+</style>
+<main><div class="eyebrow">SEEKDB 实验 0 · 真实运行记录</div><h1>任务二：使用香蕉向量查询</h1>
+<div class="meta"><span>运行批次：20261205T110908Z（UTC）</span><span class="pass">PASS · 退出码 0</span></div>
+<pre>实验数据库目录：Linux 本地独立实验实例
+Collection 向量维度：3
+Collection Embedding Function：None
+初始数据数量：3
+按 ID 查询： {&#x27;ids&#x27;: [&#x27;apple&#x27;], &#x27;documents&#x27;: [&#x27;苹果是一种水果。&#x27;], &#x27;metadatas&#x27;: [{&#x27;score&#x27;: 95, &#x27;category&#x27;: &#x27;fruit&#x27;}]}
+metadata 过滤条件： {&#x27;category&#x27;: {&#x27;$eq&#x27;: &#x27;fruit&#x27;}}
+metadata 过滤结果： {&#x27;ids&#x27;: [&#x27;apple&#x27;, &#x27;banana&#x27;], &#x27;documents&#x27;: [&#x27;苹果是一种水果。&#x27;, &#x27;香蕉是一种水果。&#x27;], &#x27;metadatas&#x27;: [{&#x27;score&#x27;: 95, &#x27;category&#x27;: &#x27;fruit&#x27;}, {&#x27;score&#x27;: 90, &#x27;category&#x27;: &#x27;fruit&#x27;}]}
+向量查询目标：banana，向量：[0.95, 0.05, 0.0]
+第 1 名：banana | distance = 0.0
+第 2 名：apple | distance = 0.07071068720656838
+第 3 名：database | distance = 1.3435028647337945
+修改 apple 后： {&#x27;ids&#x27;: [&#x27;apple&#x27;], &#x27;documents&#x27;: [&#x27;苹果是一种水果。&#x27;], &#x27;metadatas&#x27;: [{&#x27;color&#x27;: &#x27;red&#x27;, &#x27;score&#x27;: 100, &#x27;category&#x27;: &#x27;fruit&#x27;}]}
+upsert orange 后数量：4
+最终剩余数据： {&#x27;ids&#x27;: [&#x27;apple&#x27;, &#x27;banana&#x27;, &#x27;orange&#x27;], &#x27;documents&#x27;: [&#x27;苹果是一种水果。&#x27;, &#x27;香蕉是一种水果。&#x27;, &#x27;橙子是一种水果。&#x27;], &#x27;metadatas&#x27;: [{&#x27;color&#x27;: &#x27;red&#x27;, &#x27;score&#x27;: 100, &#x27;category&#x27;: &#x27;fruit&#x27;}, {&#x27;score&#x27;: 90, &#x27;category&#x27;: &#x27;fruit&#x27;}, {&#x27;score&#x27;: 88, &#x27;category&#x27;: &#x27;fruit&#x27;}]}
+实验0执行完成；所有检查通过。</pre><div class="note">本页读取实际程序 stdout，保留数据、排序和数值。为便于共享，对本机绝对路径进行脱敏；原始日志单独留存。</div>
+<footer>实验配置：3 维人工向量，L2 距离，embedding_function=None。无需模型或大模型 API。<nav><a href="environment.html">环境检查</a> <a href="baseline.html">基础操作</a> <a href="task1_database.html">任务一</a> <a href="task2_banana.html">任务二</a> <a href="task3_score95.html">任务三</a></nav></footer></main></html>

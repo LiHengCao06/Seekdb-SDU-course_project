@@ -5,7 +5,7 @@
 ## 已实现与联调范围
 
 - users/readers/auth_sessions 为真实 SeekDB SQL 表；密码 Argon2id 哈希，服务端会话、退出撤销、管理员权限与 CSRF 均已实现。
-- --demo 显式开启时，书目与借阅使用内存样例，页面显示联调标识；重启会重置。这些行为用于验证页面调用，不作为 A 的关系表事务或并发验收结果。
+- --demo 显式开启时，书目与借阅使用内存样例，页面显示联调标识；重启会重置。这些行为用于验证页面调用，不作为 真实关系表事务或并发验收结果。
 - 语义检索默认返回 503 MODULE_NOT_CONNECTED，不使用关键词搜索伪造语义距离。
 - 不提供 factory、也不显式选择 demo 时，业务端口返回 503，不静默填充假数据。
 
@@ -26,7 +26,7 @@ LIBRARY_SEARCH_FACTORY=backend.app.search.adapter:build
 
 只配置一部分 factory 时，其余端口保持 503，不与独立样例数据混用。这样真实书目的 ID 不会意外进入无关的演示借阅库存。
 
-### B：图书与语义检索
+### B 负责 CatalogPort，负责人负责 SearchPort
 
 CatalogPort：
 
@@ -42,7 +42,11 @@ SearchPort：`query(actor, payload)`，payload 是 SearchInput；返回 `{"query
 
 图书写入、作者/类别维护、同步状态的管理员接口可新增 router，再由负责人在 main.py 注册；不要重复注册现有 GET /api/books、GET /api/books/{id}、GET /api/categories、POST /api/search/semantic。需要改变 DTO 时先更新契约并 review。
 
-### A：借阅、归还与续借
+B 的 workers 调用负责人计划提供的 backend.app.search.indexer.apply_change(book_id, content_version, operation)。操作取 UPSERT 或 DELETE，成功或过期跳过时正常返回，异常由 B 记录并重试。负责人核对 SQL 当前版本，防止旧任务覆盖新版。联调前可用测试替身。
+
+### 负责人组装 LoansPort 并负责全部借阅写入
+
+A 在 backend/app/services/loan_queries.py 提供 build(database, settings)，返回实现下方 list_mine 的查询对象。A 另提供全馆查询与统计路由。负责人实现借还续借及管理员丢失损坏接口，A 的管理页面调用这些接口。
 
 LoansPort：
 
@@ -59,7 +63,7 @@ return_book/renew 必须检查 loan.reader_id == actor.id 或 actor.role == ADMI
 
 借阅 DTO 包含 book 对象，日期统一携带 UTC 时区；保留原 book_id 在内部 SQL 中，不能用前端传入 book 对象作为事实来源。
 
-管理员借阅查询、丢失损坏、统计可新增 router；不要重复注册现有读者借阅桥接路由。所有新增写接口需 Depends(require_csrf)，管理员接口需 Depends(require_admin)。
+A 可为管理员借阅查询、统计新增 router；不要重复注册现有读者借阅桥接路由。所有新增写接口需 Depends(require_csrf)，管理员接口需 Depends(require_admin)。
 
 ## 共享鉴权和 SQL 工厂
 

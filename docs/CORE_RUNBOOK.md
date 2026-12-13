@@ -49,7 +49,7 @@ python -m backend.app.manage export-openapi
 
 ## 开发文件归属
 
-负责人维护 core、security、identity repository、auth/readers API 和 frontend/reader、frontend/shared。A 提供 loans 适配及业务 SQL/统计，B 提供 catalog/search 适配及管理页。读者桥接路由在 api/portal.py，变更先 review，避免重复路由。
+负责人维护 core、security、identity repository、auth/readers API 和 frontend/reader、frontend/shared。负责人提供 loans/search 适配，A 提供业务表、借阅查询与统计，B 提供 catalog 和同步任务。两人分别负责对应管理页。读者桥接路由在 api/portal.py，变更先 review，避免重复路由。
 
 实际使用接口依据官方文档并在锁定版本上验证：
 

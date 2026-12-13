@@ -1,6 +1,6 @@
 # 核心 API 契约 v1.0
 
-本版本冻结负责人身份/读者接口与读者端桥接接口。机器契约见 [openapi.json](openapi.json)，类型定义见 backend/app/schemas.py，队友接入见 [INTEGRATION.md](INTEGRATION.md)。管理员图书写入、全馆借阅、丢失损坏、库存调整及统计由 A/B 在原规划上扩展；本版不会把这些未注册路由冒充已实现。
+本版本冻结负责人身份/读者接口与读者端桥接接口。机器契约见 [openapi.json](openapi.json)，类型定义见 backend/app/schemas.py，队友接入见 [INTEGRATION.md](INTEGRATION.md)。B 扩展图书写入与馆藏调整，A 扩展全馆查询和统计，负责人扩展丢失损坏处理；本版不会把这些未注册路由冒充已实现。
 
 ## 统一规则
 

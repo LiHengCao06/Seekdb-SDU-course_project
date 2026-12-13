@@ -2,6 +2,8 @@
 
 状态：设计建议，待 A 在 M0 实测 DDL 并由负责人确认 v1。不能把本文当成已执行的建表 SQL。
 
+2026-12-13 身份基线：users、readers、auth_sessions 已由核心框架在 SeekDB SQL 实测，准确 DDL 见 [auth.sql](../backend/app/sql/auth.sql)。auth_sessions 保存会话令牌哈希、CSRF 值与到期时间，并关联 users。A 的业务建表应复用这些主键和字段，新增业务表按本草案继续细化。接口接入见 [INTEGRATION.md](INTEGRATION.md)。
+
 ## ER 与关系
 
 ```mermaid

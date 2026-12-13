@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学院图书室 · 借阅服务</title><link rel="icon" href="/assets/shared/favicon.svg"><link rel="stylesheet" href="/assets/shared/style.css">
+<script type="module" src="/assets/reader/app.js"></script></head>
+<body>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<section id="login-view" class="login-shell">
+  <div class="login-intro"><a class="brand" href="/">阅<span> / </span>学院图书室</a><p class="eyebrow">CAMPUS READING ROOM</p>
+  <h1>下一本好书，<br>从这里开始。</h1><p class="intro-copy">查找馆藏，安排阅读，管理每一次借阅。<br>让知识触手可及。</p>
+  <div class="shelf" aria-hidden="true"><i>数据与世界</i><i>文学与想象</i><i>历史与人文</i></div></div>
+  <div class="login-panel"><div class="login-card"><p class="eyebrow">欢迎回来</p><h2>登录图书室</h2><p class="muted">使用图书室分配的读者或管理员账号。</p>
+  <form id="login-form"><label>账号<input name="username" autocomplete="username" required maxlength="64" placeholder="请输入账号"></label>
+  <label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="请输入密码"></label>
+  <button class="primary" type="submit">登录</button><p id="login-error" role="alert" class="form-error"></p></form>
+  <p class="login-foot">没有账号？请联系图书室管理员开通。</p></div></div>
+</section>
+<div id="app-view" class="app-shell" hidden>
+  <aside class="sidebar"><a class="brand" href="/">阅<span> / </span>学院图书室</a><p class="nav-label">阅读空间</p>
+  <nav aria-label="主导航"><button data-view="catalog" class="nav-item active">▤ <span>馆藏书目</span></button><button data-view="loans" id="nav-loans" class="nav-item">▥ <span>我的借阅</span></button><button data-view="search" class="nav-item">⌕ <span>智能找书</span></button><button data-view="readers" id="nav-readers" class="nav-item" hidden>♙ <span>读者管理</span></button></nav>
+  <div class="sidebar-foot"><p id="identity-name"></p><span id="identity-role" class="muted"></span><button id="logout" class="text-button">退出登录</button></div></aside>
+  <main class="workspace"><header class="topbar"><span>学院图书室 <span class="divider">/</span> <b id="breadcrumb">馆藏书目</b></span><span class="top-note">发现 · 阅读 · 生长</span></header>
+  <div id="demo-notice" class="demo-notice" hidden>联调演示：书目与借阅为样例数据，重启后重置。账号与读者管理正常保存。</div>
+  <section id="view-catalog" class="view"><div class="page-heading"><div><p class="eyebrow">THE COLLECTION</p><h1>发现值得读的书</h1><p class="muted">浏览馆藏，找到你的下一段阅读旅程。</p></div><span class="quiet-chip">馆藏一览</span></div>
+  <form id="catalog-form" class="filter-bar"><label class="search-field"><span class="sr-only">图书关键词</span><input name="q" placeholder="搜索书名、作者或简介" maxlength="200"></label><label><span class="sr-only">类别</span><select name="category_id" id="category-filter"><option value="">全部类别</option></select></label><label class="check"><input name="available_only" type="checkbox">仅看可借</label><button class="primary" type="submit">查询</button></form>
+  <div class="section-caption"><span id="catalog-count">正在读取馆藏…</span><span>按书目查看可借数量</span></div><div id="catalog-items" class="book-grid" aria-live="polite"></div><div id="catalog-pagination" class="pagination"></div></section>
+  <section id="view-loans" class="view" hidden><div class="page-heading"><div><p class="eyebrow">YOUR READING</p><h1>我的借阅</h1><p class="muted">查看到期时间，续借或归还正在阅读的图书。</p></div><button id="refresh-loans" class="secondary">刷新记录</button></div><div id="loan-items" aria-live="polite"></div><div id="loan-pagination" class="pagination"></div></section>
+  <section id="view-search" class="view" hidden><div class="page-heading"><div><p class="eyebrow">A DIFFERENT WAY TO FIND</p><h1>说说你想读什么</h1><p class="muted">用一句话描述主题、兴趣或阅读需求。</p></div></div>
+  <form id="semantic-form" class="semantic-panel"><label>阅读需求<textarea name="query" rows="4" maxlength="500" required placeholder="例如：讨论人工智能与未来社会的科幻小说"></textarea></label><div class="semantic-options"><label>返回数量<select name="top_k"><option>5</option><option>10</option></select></label><label class="check"><input name="available_only" type="checkbox">仅看可借</label><button class="primary" type="submit">开始找书</button></div></form><div id="semantic-result" aria-live="polite" class="search-result"></div></section>
+  <section id="view-readers" class="view" hidden><div class="page-heading"><div><p class="eyebrow">READER SERVICES</p><h1>读者管理</h1><p class="muted">开通账号，维护借阅资格与额度。</p></div></div>
+  <details class="reader-create"><summary>＋ 开通读者账号</summary><form id="reader-form" class="reader-form"><label>账号<input name="username" required minlength="3" maxlength="64" pattern="[A-Za-z0-9_.-]+" autocomplete="off"></label><label>读者名称<input name="display_name" required maxlength="80"></label><label>初始密码<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label><label>借阅上限<input name="max_loans" type="number" min="1" max="50" value="5" required></label><label>借阅天数<input name="loan_days" type="number" min="1" max="180" value="30" required></label><button class="primary" type="submit">创建读者</button></form></details>
+  <form id="readers-filter" class="filter-bar"><label class="search-field"><span class="sr-only">查找读者</span><input name="q" placeholder="搜索账号或读者名称" maxlength="80"></label><button class="secondary" type="submit">查询</button></form><div id="reader-items" aria-live="polite"></div><div id="reader-pagination" class="pagination"></div></section>
+  <footer class="workspace-footer">学院图书室 · 让每一次借阅都有记录</footer></main>
+</div>
+<dialog id="book-dialog"><button class="dialog-close" aria-label="关闭详情">×</button><div id="book-detail"></div></dialog>
+<dialog id="reader-dialog"><button id="close-reader-dialog" class="dialog-close" aria-label="关闭读者编辑">×</button><h2>维护读者资料</h2><form id="edit-reader-form"><input type="hidden" name="id"><label>读者名称<input name="display_name" required maxlength="80"></label><label>借阅上限<input name="max_loans" type="number" min="1" max="50" required></label><label>借阅天数<input name="loan_days" type="number" min="1" max="180" required></label><button type="submit" class="primary">保存修改</button></form></dialog>
+</body></html>

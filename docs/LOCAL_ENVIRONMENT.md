@@ -8,6 +8,8 @@ Ubuntu 24.04.5 LTS / WSL2，Python 3.12.3，独立 .venv，课程固定 pyseekdb
 
 ## D 盘布局原则
 
+2026-12-13 新增核心应用独立环境 `~/seekdb-labs/library-core/.venv` 与数据库 `~/seekdb-labs/library-core/database`，均位于 D 盘的现有 WSL 虚拟磁盘。依赖锁定在 backend/requirements.lock.txt，服务仅监听 127.0.0.1:8766。实验 0 的虚拟环境和数据保持独立；本机清单同步记录了新环境、凭据文件与停止方式。
+
 - Linux 虚拟磁盘与离线安装包位于 D 盘的专用目录，排除 Git 跟踪。
 - Python 环境、pip/apt 缓存、实验数据库位于该 Linux 虚拟磁盘内部，因此大文件实际占 D 盘。
 - WSL swapFile 使用 D 盘独立 ASCII 路径，避免默认落入 C 盘 Temp；虚拟容量不等于实际文件占用。

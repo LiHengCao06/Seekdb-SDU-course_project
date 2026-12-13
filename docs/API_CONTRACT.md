@@ -1,52 +1,63 @@
-# API 契约草案 v0
+# 核心 API 契约 v1.0
 
-负责人在 M0 冻结 v1 前可以讨论调整；队友 B 可按本草案 mock，不能视作后端已实现。统一前缀 `/api`、JSON、UTF-8、ISO 8601 时间；ID 为整数。列表响应含 items/total/page/page_size，页大小上限建议 100。
+本版本冻结负责人身份/读者接口与读者端桥接接口。机器契约见 [openapi.json](openapi.json)，类型定义见 backend/app/schemas.py，队友接入见 [INTEGRATION.md](INTEGRATION.md)。管理员图书写入、全馆借阅、丢失损坏、库存调整及统计由 A/B 在原规划上扩展；本版不会把这些未注册路由冒充已实现。
 
-| 方法与路径 | 权限 | 输入或结果 |
-| --- | --- | --- |
-| POST /auth/login | 公开 | username/password → 当前用户；服务端会话 |
-| POST /auth/logout | 已登录 | 注销会话 |
-| GET /auth/me | 已登录 | id/role/display_name |
-| GET /books | 已登录 | q/category_id/author_id/available_only/page/page_size，返回公开书目 |
-| GET /books/{id} | 已登录 | 详情，authors/category/summary/total_copies/available_copies |
-| POST /books | ADMIN | title/isbn/category_id/author_ids/summary/total_copies |
-| PATCH /books/{id} | ADMIN | 修改元数据；库存调整采用专门操作，不允许随意传 available |
-| DELETE /books/{id} | ADMIN | 下架并发出检索删除任务，历史记录保留 |
-| GET/POST /authors | GET 已登录；POST ADMIN | 列表/新增；修改删除接口由 v1 补全 |
-| GET/POST /categories | GET 已登录；POST ADMIN | 列表/新增；修改删除接口由 v1 补全 |
-| GET/POST /readers | ADMIN | 列表/创建读者和关联账号，返回不得含密码哈希 |
-| PATCH /readers/{id} | ADMIN | eligible/enabled/max_loans/loan_days |
-| GET /loans/mine | 已登录读者 | 当前用户自己的借阅；不能接受任意 reader_id 作为本人查询 |
-| GET /loans | ADMIN | 可按 reader_id/state/overdue 筛选 |
-| POST /loans | READER 或 ADMIN | book_id/request_id；ADMIN 可指定 reader_id，READER 由会话决定 |
-| POST /loans/{id}/return | 所有人中的本人或 ADMIN | 仅 ACTIVE 可归还 |
-| POST /loans/{id}/renew | 本人或 ADMIN | 不逾期，次数未超限 |
-| POST /loans/{id}/resolve | ADMIN | outcome=LOST/DAMAGED、note，关闭借阅并维护库存 |
-| POST /books/{id}/inventory-adjustments | ADMIN | delta/reason，不能使库存非法；实际方案由 v1 明确 |
-| GET /stats/overview | ADMIN | 借阅总数、活动数、逾期数、分类/热门汇总 |
-| POST /search/semantic | 已登录 | query/top_k/category_id/available_only，返回真实书目及距离 |
+## 统一规则
 
-图书列表默认只显示 ACTIVE；管理员显式筛选可看下架数据。修改作者/类别的完整 CRUD、统计子接口、库存调整和新建账号的具体字段必须在 v1 补齐后再联调，避免扩大初始冻结范围。
+- 前缀 /api，JSON、UTF-8；ID 为正整数，列表 page≥1、1≤page_size≤100。
+- users.id = readers.user_id = ReaderView.id。角色为 ADMIN/READER；密码和哈希不返回。
+- 所有写入模型拒绝未知字段。借阅数/天数/Top-K 等拒绝布尔冒充整数。
+- 登录通过 library_session HttpOnly / SameSite=Strict cookie。客户端同源 credentials=same-origin，不用 localStorage 保存密码或会话。
+- login 和 me 返回 csrf_token；除 login 外的受保护写请求发送 X-CSRF-Token。来源与 LIBRARY_PUBLIC_ORIGIN 一致，跨站拒绝；错误状态不会被页面当作成功。
+- 成功响应为下列 DTO 或列表；错误统一 error 对象，含 code/message/request_id，响应头也提供 X-Request-ID。错误不回传输入密码、SQL 或栈。
 
-## 成功与错误
+## 实现的 HTTP 接口
 
-成功用适当 2xx，返回对象或列表；错误用对应状态码，并统一结构：
+| 方法与路径 | 权限 | 输入 | 成功 |
+| --- | --- | --- | --- |
+| GET /health | 公开 | 无 | 200 status/version；为应用存活检查 |
+| GET /system | 公开 | 无 | 200 身份存储、catalog/loans/search 的 demo/connected/unavailable 标识 |
+| POST /auth/login | 公开，来源检查 | username/password | 200 SessionView + cookie |
+| GET /auth/me | 已登录 | cookie | 200 SessionView，刷新页面取回 csrf_token |
+| POST /auth/logout | 已登录+CSRF | 无 | 204，删除服务端会话和 cookie |
+| GET /readers | ADMIN | q/page/page_size | 200 ReaderPage |
+| POST /readers | ADMIN+CSRF | ReaderCreate | 201 ReaderView |
+| PATCH /readers/{id} | ADMIN+CSRF | ReaderPatch | 200 ReaderView；id 是 user_id |
+| GET /books | 已登录 | q/category_id/author_id/available_only/page/page_size | 200 BookPage |
+| GET /books/{id} | 已登录 | 书目 id | 200 BookView |
+| GET /categories | 已登录 | 无 | 200 Label 数组 |
+| GET /loans/mine | READER | page/page_size | 200 LoanPage；拒绝 reader_id 查询参数 |
+| POST /loans | 已登录+CSRF | book_id/request_id/可选 reader_id | 201 LoanView；读者只能指定本人，管理员可代办 |
+| POST /loans/{id}/return | 已登录+CSRF | 记录 id | 200 LoanView，服务需核对所有权 |
+| POST /loans/{id}/renew | 已登录+CSRF | 记录 id | 200 LoanView，服务需核对所有权 |
+| POST /search/semantic | 已登录+CSRF | SearchInput | 200 SearchView；默认服务未接入时为 503 |
+
+## DTO
+
+- UserView：id、username、display_name、role、enabled。
+- SessionView：user（UserView）、csrf_token。
+- ReaderView：UserView + eligible、max_loans、loan_days。
+- ReaderCreate：username（3–64 个 ASCII 字母/数字/_.-，统一小写）、password（8–128）、display_name（1–80）、eligible（默认 true）、max_loans（1–50，默认5）、loan_days（1–180，默认30）。
+- ReaderPatch：display_name/eligible/enabled/max_loans/loan_days 的非空子集，拒绝空对象和显式 null；禁用账号立即撤销会话。
+- Label：id、name。
+- BookView：id、isbn（可空）、title、summary、category（Label）、authors（Label 数组）、total_copies、available_copies、status（ACTIVE/INACTIVE）。
+- LoanView：id、reader_id、book（BookView）、state（ACTIVE/RETURNED/LOST/DAMAGED）、borrowed_at、due_at、closed_at（可空）、renew_count。日期须包含时区，SQL UTC 值由适配器转换。
+- ReaderPage/BookPage/LoanPage：items、total、page、page_size。
+- BorrowInput：book_id、request_id（8–64，ASCII 字母/数字/_/-）、reader_id（可选）。同一操作者重复 request_id 不重复扣减，不同内容复用 key 返回冲突。
+- SearchInput：query（1–500）、top_k（1–20，默认5）、category_id（可选）、available_only（默认false）。SearchView 为 query、items；items 每项包含 book、distance（实际向量距离，不是置信度）。
+
+## 错误
 
 ```json
-{"error":{"code":"OUT_OF_STOCK","message":"该图书暂无可借库存","request_id":"trace-id"}}
+{"error":{"code":"OUT_OF_STOCK","message":"这本书暂无可借库存","request_id":"generated-id"}}
 ```
 
-401 未登录，403 无操作权，404 不存在或对当前用户不可见，409 重复/业务冲突，422 输入非法，503 数据库或检索暂不可用。内部错误不回传 SQL、密码或栈。
+401 AUTH_REQUIRED/INVALID_CREDENTIALS；403 FORBIDDEN/CSRF_REJECTED/ORIGIN_REJECTED/READER_REQUIRED；404 BOOK_NOT_FOUND/READER_NOT_FOUND/LOAN_NOT_FOUND；409 USERNAME_TAKEN、重复借阅/请求冲突/借阅超限/无库存/重复归还/续借超限等；422 INVALID_INPUT；429 LOGIN_RATE_LIMIT；503 MODULE_NOT_CONNECTED/DATABASE_UNAVAILABLE。
 
-业务 code 至少包括 OUT_OF_STOCK、DUPLICATE_LOAN、LOAN_LIMIT、OVERDUE_RESTRICTED、ALREADY_CLOSED、RENEW_LIMIT、INVALID_INPUT。网络失败时前端不得将操作标成成功。
+未知路径/不支持方法使用 HTTP_ERROR。账号不存在、密码错误和已禁用采用相同登录失败提示。不可见借阅返回 404，不泄露他人记录。
 
-会话优先同源 HttpOnly cookie；写操作配套 CSRF 校验/SameSite 策略，开发与部署配置分别说明；密码采用 Argon2/bcrypt 等成熟方案，不使用明文或 MD5。机制最终由负责人在 v1 固定，前端不自造登录状态。
+## 联调与真实业务边界
 
-## 检索与同步约束
+--demo 只为书目/借阅提供内存样例，身份和读者信息始终为真实 SeekDB SQL。样例支持页面错误/流程检查，但不构成关系表事务或并发验收。搜索服务缺失时不伪造数据。
 
-- 仅索引公开书名、简介与主题；文档 id 映射 book_id，附 content_version。
-- 新增/元数据修改/下架与同步任务在同一关系事务提交，向量写入由轻量任务消费者完成，支持重试和重建。
-- 每次任务先读当前书目版本，拒绝旧任务覆盖新版本；软删除/下架即使向量删除失败也立即由 SQL 可见性检查屏蔽。
-- 语义候选回 SQL 查询 ACTIVE、类别和实时库存，维持语义顺序；过滤不足时有界扩大候选集，达不到 Top-K 可少返回，不能补无效图书。
-- 返回的 distance 是距离而非置信度；不声明固定阈值具有通用准确率。
-- 搜索不负责库存承诺，真正借阅重新走事务。检索不可用时显示错误，普通 SQL 查询仍可用。
+通过 factory 接入真实服务后，路由、鉴权、DTO 和前端调用保持不变。只接入部分服务时，其他模块保持 503，不与不相关的样例 ID 混用。各实现负责事务内重读状态、所有权、真实库存及检索同步，并交付实际测试。新增管理员路由先 review，避免重复注册当前 URL。

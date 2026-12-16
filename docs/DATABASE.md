@@ -1,14 +1,15 @@
-# 数据库设计草案 v0
+# 数据库设计与 SQL 实现
 
-状态：设计建议，待 A 在 M0 实测 DDL 并由负责人确认 v1。不能把本文当成已执行的建表 SQL。
+DDL、种子和查询见 [SQL 初始化说明](../sql/README.md)。与负责人及 B 的字段审核事项见 [交接](../communication/handoffs/member-a-database-loan-queries.md)。
 
-2026-12-13 身份基线：users、readers、auth_sessions 已由核心框架在 SeekDB SQL 实测，准确 DDL 见 [auth.sql](../backend/app/sql/auth.sql)。auth_sessions 保存会话令牌哈希、CSRF 值与到期时间，并关联 users。A 的业务建表应复用这些主键和字段，新增业务表按本草案继续细化。接口接入见 [INTEGRATION.md](INTEGRATION.md)。
+身份表与核心框架的 [auth.sql](../backend/app/sql/auth.sql) 一致。业务表复用用户和读者主键。接口接入见 [INTEGRATION.md](INTEGRATION.md)。
 
 ## ER 与关系
 
 ```mermaid
 erDiagram
   USERS ||--o| READERS : has
+  USERS ||--o{ AUTH_SESSIONS : authenticates
   READERS ||--o{ LOANS : borrows
   USERS ||--o{ LOANS : operates
   CATEGORIES ||--o{ BOOKS : classifies
@@ -20,6 +21,7 @@ erDiagram
 
 | 表 | 关键字段 | 约束/说明 |
 | --- | --- | --- |
+| auth_sessions | token_hash PK, user_id FK, csrf_token, expires_at, created_at | 核心鉴权会话，按用户和到期时间索引 |
 | users | id PK, username, password_hash, role, enabled, created_at | username UNIQUE；role 为 ADMIN/READER；只保存安全密码哈希 |
 | readers | user_id PK/FK users, display_name, eligible, max_loans, loan_days | 正数额度/天数；作为读者并发操作锁定点 |
 | categories | id PK, name | name UNIQUE |
@@ -31,9 +33,9 @@ erDiagram
 
 初版统一 users 角色，管理员代办 loan 时记录实际 operator_id，借阅所属人仍为 reader_id。多作者使用关联表，不在 author 字符串里存逗号列表。
 
-活动借阅唯一：拟采用 UNIQUE(reader_id, book_id, active_marker)，ACTIVE 时 marker=1，其余 NULL，并约束 marker 与 state 一致。NULL 唯一性/检查约束的实际行为须在课程版本验证；不支持时由负责人批准等价约束方案，不能仅靠前端。
+活动借阅使用 UNIQUE(reader_id, book_id, active_marker)。ACTIVE 时 marker=1，关闭时为 NULL。实测同一读者、同一本书允许多条已关闭记录，再插入一条活动记录时唯一键拒绝重复。CHECK 显式检查 marker 非空，防止 NULL 绕过活动状态校验。
 
-request_id 在借阅命令范围唯一；保存发起人/目标读者/图书以验证重放内容。相同 key 不同载荷应冲突，不能返回别人的记录。完整幂等请求存储是否独立成表在 M0 决定，不将本设计误写成已实现。
+request_id 在操作人范围唯一，DDL 使用 UNIQUE(operator_id, request_id)。借出时保存发起人、目标读者及图书。负责人实现写入时须检查相同键的载荷，若读者或书目不一致则返回冲突。
 
 ## 生命周期和删除策略
 
@@ -58,7 +60,7 @@ request_id 在借阅命令范围唯一；保存发起人/目标读者/图书以�
 
 归还/续借/丢失损坏：先查借阅定位所属读者/图书，再按 readers → books → loans 锁定并重新校验状态；定位查询不是最终状态判断。重复归还返回冲突，库存不得增加两次。管理员代办遵守同样事务。
 
-## 索引候选
+## 索引与验证
 
 - users(username) UNIQUE：登录定位。
 - books(isbn) UNIQUE；books(category_id,status)：分类/上下架查询。
@@ -66,9 +68,10 @@ request_id 在借阅命令范围唯一；保存发起人/目标读者/图书以�
 - loans(reader_id,state,due_at)：本人活动记录、额度/逾期检查。
 - loans(book_id,borrowed_at)：书目借阅记录与热门统计。
 - loans(state,due_at)：全馆逾期列表。
-- search_sync_jobs(state,created_at)：待处理任务。
+- loans(borrowed_at,id)：管理页借阅时间倒序与同一时间的稳定分页。
+- search_sync_jobs(state,created_at,id)：按状态扫描待处理任务。
 
-最终用实际查询和 EXPLAIN 说明作用；B-tree 通常不能高效支持 `%词%` 任意子串匹配，不能把索引作用写成万能加速。小数据不承诺明显性能提升。
+在 SeekDB v1.4.1.0 的固定样例中，003 的逾期明细 EXPLAIN 为 TABLE RANGE SCAN，使用 idx_loans_state_due，估计一行。统计按借阅记录计数。续借只改变到期时间和续借次数。分类按书目当前分类汇总，包含零借阅分类。历史明细保留下架图书。多作者在分页后按 author_order 批量读取，同一本书的多个作者只占一个借阅名额。
 
 ## SQL 交付清单（A 负责 001–003，负责人负责 004）
 
@@ -76,7 +79,7 @@ request_id 在借阅命令范围唯一；保存发起人/目标读者/图书以�
 | --- | --- |
 | sql/001_schema.sql | 表、约束、索引，说明数据库与字符集；不默认删除已有库 |
 | sql/002_seed.sql | 可复现种子数据与预期数量；避免重复执行污染，写清重置方式 |
-| sql/003_queries.sql | CRUD、图书/作者/类别 JOIN、读者/图书/借阅 JOIN、热门/分类/逾期聚合 |
-| sql/004_transactions.sql | 借还事务步骤、回滚示例、两连接并发操作说明 |
+| sql/003_queries.sql | 作者 CRUD、图书/作者/类别 JOIN、读者/图书/借阅 JOIN、热门/分类/逾期聚合及执行计划 |
+| sql/004_transactions.sql | 负责人维护借还事务与并发验证 |
 
-SQL 必须在实际目标库验证，外键/检查约束不支持时提交技术阻塞说明。生产事务在服务端实现，不能把示例 SQL 当作已经接入 API。
+实测结果与负责人待接入事项见 [A 组交接](../communication/handoffs/member-a-database-loan-queries.md)。

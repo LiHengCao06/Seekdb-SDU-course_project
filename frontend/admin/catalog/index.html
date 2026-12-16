@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>图书管理 · 学院图书室</title>
+  <link rel="icon" href="../../shared/favicon.svg">
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="./catalog.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <a class="brand" href="/">学院图书室</a>
+    <nav>
+      <a class="text-button" href="/assets/admin/loans/index.html">借阅管理</a>
+      <a class="text-button" href="/">返回图书室</a>
+    </nav>
+  </header>
+  <div class="page-heading">
+    <h1>图书管理</h1>
+    <button class="primary" id="open-create" hidden>新增图书</button>
+  </div>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <p id="login-hint" hidden>请先在<a href="/">首页</a>登录管理员账号。</p>
+
+  <section id="workspace" hidden>
+    <section aria-labelledby="books-title">
+      <h2 id="books-title">馆藏书目</h2>
+      <form id="book-filters" class="filter-bar">
+        <label class="search-field">关键词
+          <input name="q" type="search" maxlength="200" placeholder="书名、简介、作者或类别">
+        </label>
+        <label>类别
+          <select name="category_id" id="filter-category"><option value="">全部类别</option></select>
+        </label>
+        <label>状态
+          <select name="status">
+            <option value="">全部</option>
+            <option value="ACTIVE">在架</option>
+            <option value="INACTIVE">已下架</option>
+          </select>
+        </label>
+        <button class="primary">查询</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>编号</th><th>ISBN</th><th>书名</th><th>类别</th><th>作者</th><th>馆藏</th><th>状态</th><th>操作</th></tr>
+          </thead>
+          <tbody id="book-rows"></tbody>
+        </table>
+      </div>
+      <p id="books-empty" class="empty" hidden>没有符合条件的图书。</p>
+      <nav class="pagination" aria-label="图书分页">
+        <button id="books-prev" type="button">上一页</button>
+        <span id="books-page"></span>
+        <button id="books-next" type="button">下一页</button>
+      </nav>
+    </section>
+
+    <section class="two-columns">
+      <section aria-labelledby="authors-title">
+        <h2 id="authors-title">作者维护</h2>
+        <form id="author-form" class="inline-form">
+          <input name="name" maxlength="120" placeholder="新增作者姓名" required>
+          <button class="primary" type="submit">添加</button>
+        </form>
+        <ul id="author-list" class="manage-list"></ul>
+      </section>
+      <section aria-labelledby="categories-title">
+        <h2 id="categories-title">类别维护</h2>
+        <form id="category-form" class="inline-form">
+          <input name="name" maxlength="100" placeholder="新增类别名称" required>
+          <button class="primary" type="submit">添加</button>
+        </form>
+        <ul id="category-list" class="manage-list"></ul>
+      </section>
+    </section>
+
+    <section aria-labelledby="sync-title">
+      <div class="stats-heading">
+        <h2 id="sync-title">检索同步任务</h2>
+        <div class="row-actions">
+          <button id="sync-refresh" class="text-button" type="button">刷新</button>
+          <button id="sync-rebuild" class="secondary" type="button">重建索引</button>
+        </div>
+      </div>
+      <p id="sync-summary" class="muted"></p>
+      <form id="sync-filters" class="filter-bar">
+        <label>任务状态
+          <select name="state">
+            <option value="">全部状态</option>
+            <option value="PENDING">待处理</option>
+            <option value="RUNNING">处理中</option>
+            <option value="DONE">完成</option>
+            <option value="FAILED">失败</option>
+          </select>
+        </label>
+        <button class="primary">筛选</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>任务</th><th>图书</th><th>目标版本</th><th>操作</th><th>状态</th><th>重试</th><th>最后错误</th><th>创建时间（本地）</th><th>操作</th></tr>
+          </thead>
+          <tbody id="sync-rows"></tbody>
+        </table>
+      </div>
+      <p id="sync-empty" class="empty" hidden>暂无同步任务。</p>
+      <nav class="pagination" aria-label="同步任务分页">
+        <button id="sync-prev" type="button">上一页</button>
+        <span id="sync-page"></span>
+        <button id="sync-next" type="button">下一页</button>
+      </nav>
+    </section>
+  </section>
+
+  <dialog id="book-dialog" aria-labelledby="book-dialog-title">
+    <form id="book-form">
+      <h2 id="book-dialog-title">新增图书</h2>
+      <label>书名 <input name="title" maxlength="255" required></label>
+      <label>ISBN（可选，10 位或 13 位） <input name="isbn" maxlength="20"></label>
+      <label>类别 <select name="category_id" id="form-category" required></select></label>
+      <fieldset>
+        <legend>作者（至少选择一位）</legend>
+        <div id="author-checks" class="checks"></div>
+      </fieldset>
+      <label>简介 <textarea name="summary" rows="4" maxlength="4000" required></textarea></label>
+      <label id="total-row">馆藏总量 <input name="total_copies" type="number" min="1" max="100000" step="1" value="1" required></label>
+      <p id="edit-total-hint" class="muted" hidden>馆藏数量请通过“调馆藏”调整，编辑不会改动库存。</p>
+      <p id="book-error" class="form-error" role="alert"></p>
+      <div class="row-actions">
+        <button class="primary" type="submit">保存</button>
+        <button class="secondary" type="button" id="book-cancel">取消</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="inventory-dialog" aria-labelledby="inventory-title">
+    <form id="inventory-form">
+      <h2 id="inventory-title">调整馆藏</h2>
+      <p id="inventory-book" class="muted"></p>
+      <label>调整数量（正数增加，负数减少） <input name="delta" type="number" step="1" min="-100000" max="100000" required></label>
+      <label>原因 <input name="reason" maxlength="200" required></label>
+      <p id="inventory-error" class="form-error" role="alert"></p>
+      <div class="row-actions">
+        <button class="primary" type="submit">确认调整</button>
+        <button class="secondary" type="button" id="inventory-cancel">取消</button>
+      </div>
+    </form>
+  </dialog>
+</main>
+</body>
+</html>

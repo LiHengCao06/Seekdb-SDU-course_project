@@ -2,7 +2,53 @@
 
 数据库系统综合应用实验：先完成关系数据库与借阅业务，再接入 SeekDB 中文语义检索（实验 0 + 实验 3）。
 
-**当前状态：规划与目录骨架。应用、SQL 和检索尚未实现，不能按可运行系统验收。**
+当前版本已实现核心框架、SeekDB SQL 登录与会话、读者管理和读者页面。队友 A 已完成关系表、借阅查询、统计与管理员查询页。借阅写入与目录服务由团队分模块接入。
+
+## 队友 A 的交付内容
+
+开发分支为 `feat/database-sql`，PR 目标为 `develop`。本模块基于 `feat/backend-core` 的 `b0b6884`，复用核心连接工厂、会话和管理员鉴权。[任务书](docs/tasks/MEMBER_A.md) · [交接与实测记录](communication/handoffs/member-a-database-loan-queries.md)
+
+| 已完成任务 | 实现及验收结果 |
+| --- | --- |
+| 数据库设计 | [ER 图与数据字典](docs/DATABASE.md) 覆盖 9 张表，包含身份、书目、借阅和检索同步任务。实测主外键、唯一性、库存上下限和历史关联约束。 |
+| 建表与种子 | [001 建表](sql/001_schema.sql) 可重复执行。[002 种子](sql/002_seed.sql) 提供 2 名样例读者、3 个分类、2 名作者、3 种图书和 3 条借阅。重复写入会触发唯一键冲突并回滚。 |
+| SQL 验证 | [003 查询](sql/003_queries.sql) 包含作者 CRUD、2 条业务 JOIN、3 条统计查询和 EXPLAIN。实测逾期明细使用 `idx_loans_state_due` 范围扫描。 |
+| 借阅查询与权限 | [本人借阅](backend/app/services/loan_queries.py) 按登录读者分页，支持多作者和历史记录。[管理员查询](backend/app/api/loans.py) 支持读者编号、状态和逾期筛选。普通读者直接访问管理接口返回 HTTP 403。 |
+| 管理页与统计 | [管理页面](frontend/admin/loans/index.html) 展示借阅明细及[全馆统计](backend/app/services/stats.py)，包括热门图书、分类借阅量和逾期读者。已验证组合筛选、空结果和移动端宽度。 |
+
+### 运行 A 的独立预览
+
+在 Linux 或 WSL 的仓库根目录使用 Python 3.12。首次运行时创建虚拟环境并安装锁定依赖。
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.lock.txt
+python -m tests.db.preview
+```
+
+1. 打开[登录页](http://127.0.0.1:8767/)，使用账号 `preview` 和本机 `runtime/loan-preview.json` 中本次生成的密码。
+2. 登录后在同一浏览器打开[借阅管理页](http://127.0.0.1:8767/assets/admin/loans/index.html)。首页默认进入馆藏列表，独立预览中会提示“图书服务尚未接入”。借阅查询和统计可直接使用。
+3. 输入读者编号 `1001`，选择“已归还”并查询。列表应只显示借阅编号 `403`，下方统计仍覆盖全馆。
+4. 按 Ctrl+C 退出预览，临时数据库和本次登录凭据会随之清理。持久库初始化步骤见 [SQL 运行说明](sql/README.md)。
+
+[全馆借阅与统计截图](docs/evidence/loans/overview.png) · [组合筛选截图](docs/evidence/loans/filtered.png)
+
+### 复现验证
+
+在已激活的虚拟环境中运行以下命令。测试会创建独立临时数据库。
+
+```bash
+python -m pytest tests/integration/test_loan_queries.py -q -s
+python -m pytest tests/integration -q --tb=short
+```
+
+实测环境为 SeekDB v1.4.1.0 和 pylibseekdb 1.4.1.post2。全套 32 项集成测试通过，其中 A 新增 3 项。固定统计时刻为 2026 年 1 月 1 日 00:00 UTC，借阅 401 已逾期，402 恰好到期。管理页以当前时间计算逾期，因此结果会随时间变化。
+
+### 团队联调
+
+- 负责人审核表结构，注册 `backend.app.api.loans.router` 和 `backend.app.api.stats.router`，将 `list_mine` 接入 `LoansPort`。管理页提供代借、归还、丢失和损坏入口，独立预览中写操作禁用。丢失和损坏接口路径与载荷待负责人确认。
+- 队友 B 核对 `search_sync_jobs` 的书目编号、目标版本和操作类型。借阅写事务、`004_transactions.sql` 与并发测试归负责人维护。
 
 ## 功能范围
 
@@ -17,12 +63,16 @@
 | --- | --- |
 | [项目路线](docs/PROJECT_PLAN.md) | 架构、阶段与集成顺序 |
 | [要求与验收](docs/REQUIREMENTS.md) | 必做项与团队增强项 |
-| [三人分工](docs/TEAM.md) | 交付物、职责与完成指标 |
-| [数据库草案](docs/DATABASE.md) | ER、关系表、事务与 SQL 清单 |
-| [接口草案](docs/API_CONTRACT.md) | 联调依据；变更须负责人审核 |
+| [三人分工与任务书](docs/tasks/README.md) | 后续三人等量工作包、交付物与完成指标 |
+| [数据库设计](docs/DATABASE.md) | ER、关系表、事务与 SQL 清单 |
+| [接口 v1](docs/API_CONTRACT.md) | 已实现的请求/响应与错误结构 |
+| [运行说明](docs/CORE_RUNBOOK.md) | 初始化、启动、账号和测试 |
+| [队友接入手册](docs/INTEGRATION.md) | A/B 的 factory 适配与 SQL/鉴权边界 |
 | [Git 协作规范](CONTRIBUTING.md) | pull、push、PR 与分支 |
 | [交流区](communication/README.md) | idea、review、决策与交接 |
 | [阶段性报告提纲](docs/reports/MIDTERM_OUTLINE.md) | 按老师模板组织真实进展 |
+| [实验 0](labs/lab0/README.md) | 基础脚本、真实结果与复现方法 |
+| [本机环境及清理](docs/LOCAL_ENVIRONMENT.md) | D 盘路径、安装清单与卸载顺序 |
 
 ## 目录
 
@@ -36,7 +86,7 @@ docs/              架构、契约、验收与报告
 communication/     Git 管理的交流区
 ```
 
-暂定 Python 3.12 + FastAPI + PyMySQL；业务表优先使用 SeekDB SQL，语义检索通过适配层接入。版本、依赖和启动命令经 M0 验证后固定，当前不提供未经验证的启动命令。
+已验证 Python 3.12 + FastAPI + PyMySQL + SeekDB SQL；锁定依赖见 backend/requirements.lock.txt。在仓库根目录执行 `python -m backend.app.manage init-demo`，然后 `python -m backend.app.manage serve --demo`，访问 http://127.0.0.1:8766 。完整步骤与真实/样例边界见运行说明。
 
 ## 首次协作
 

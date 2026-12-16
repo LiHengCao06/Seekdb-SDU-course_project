@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>借阅管理 · 学院图书室</title>
+  <link rel="icon" href="../../shared/favicon.svg">
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="./loans.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <a class="brand" href="/">学院图书室</a>
+    <a class="text-button" href="/">返回图书室</a>
+  </header>
+  <div class="page-heading">
+    <h1>借阅管理</h1>
+    <button class="primary" id="open-borrow" hidden>登记借出</button>
+  </div>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <section id="workspace" hidden>
+    <form id="filters" class="filter-bar">
+      <label class="search-field">读者编号
+        <input name="reader_id" type="text" inputmode="numeric" pattern="[1-9][0-9]*" placeholder="全部读者">
+      </label>
+      <label>借阅状态
+        <select name="state">
+          <option value="">全部状态</option><option value="ACTIVE">借阅中</option>
+          <option value="RETURNED">已归还</option><option value="LOST">丢失</option>
+          <option value="DAMAGED">损坏</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="overdue_only"> 仅逾期</label>
+      <button class="primary">查询</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>借阅编号</th><th>读者</th><th>书目</th><th>到期时间（本地）</th><th>状态</th><th>操作与说明</th></tr></thead>
+        <tbody id="records"></tbody>
+      </table>
+    </div>
+    <nav class="pagination" aria-label="借阅分页">
+      <button id="prev" type="button">上一页</button>
+      <span id="page"></span>
+      <button id="next" type="button">下一页</button>
+    </nav>
+    <section aria-labelledby="stats-title">
+      <div class="stats-heading">
+        <h2 id="stats-title">全馆借阅统计</h2>
+        <button id="load-stats" class="text-button" type="button">刷新统计</button>
+      </div>
+      <div id="stats"></div>
+    </section>
+  </section>
+  <dialog id="new-loan" aria-labelledby="borrow-title">
+    <form id="borrow">
+      <h2 id="borrow-title">管理员代借</h2>
+      <label>读者编号 <input name="reader_id" type="number" min="1" max="9007199254740991" required></label>
+      <label>书目编号 <input name="book_id" type="number" min="1" max="9007199254740991" required></label>
+      <p id="borrow-error" role="alert"></p>
+      <button class="primary" type="submit">登记借出</button>
+      <button class="secondary" type="button" id="cancel">取消</button>
+    </form>
+  </dialog>
+</main>
+</body>
+</html>

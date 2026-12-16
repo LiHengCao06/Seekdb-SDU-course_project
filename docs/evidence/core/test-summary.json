@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-13",
+  "suite": "core-integration",
+  "database": "embedded SeekDB SQL",
+  "tests": 29,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "seconds": 15.912,
+  "scope": "identity persistence, authorization, API and explicit demo adapters"
+}

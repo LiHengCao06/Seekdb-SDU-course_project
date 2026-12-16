@@ -1,0 +1,26 @@
+"""Stable Python ports. Factories receive (database, settings) and return a service.
+
+Routers own authentication/CSRF and response validation; implementations own SQL
+business checks, transactions, model inference and synchronization.
+"""
+from typing import Protocol
+
+from ..schemas import BookPage, BookView, LoanPage, LoanView, SearchInput, SearchView
+
+
+class CatalogPort(Protocol):
+    def list_books(self, *, q: str, category_id: int | None, author_id: int | None,
+                   available_only: bool, page: int, page_size: int) -> BookPage: ...
+    def get_book(self, book_id: int) -> BookView: ...
+    def categories(self) -> list[dict]: ...
+
+
+class LoansPort(Protocol):
+    def list_mine(self, reader_id: int, *, page: int, page_size: int) -> LoanPage: ...
+    def borrow(self, actor: dict, reader: dict, book_id: int, request_id: str) -> LoanView: ...
+    def return_book(self, actor: dict, loan_id: int) -> LoanView: ...
+    def renew(self, actor: dict, loan_id: int) -> LoanView: ...
+
+
+class SearchPort(Protocol):
+    def query(self, actor: dict, payload: SearchInput) -> SearchView: ...

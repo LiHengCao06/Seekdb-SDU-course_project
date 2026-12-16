@@ -1,0 +1,167 @@
+{
+  "timestamp_utc": "20261205T110908Z",
+  "passed": true,
+  "cases": [
+    {
+      "case": "environment",
+      "returncode": 0,
+      "passed": true
+    },
+    {
+      "case": "baseline",
+      "returncode": 0,
+      "passed": true,
+      "result": {
+        "query_target": "apple",
+        "filter_mode": "fruit",
+        "dimension": 3,
+        "embedding_function": null,
+        "initial_count": 3,
+        "filtered_ids": [
+          "apple",
+          "banana"
+        ],
+        "ranking": [
+          "apple",
+          "banana",
+          "database"
+        ],
+        "distances": [
+          0.0,
+          0.07071068720656838,
+          1.4142135623730951
+        ],
+        "updated_apple": {
+          "color": "red",
+          "score": 100,
+          "category": "fruit"
+        },
+        "after_upsert_count": 4,
+        "final_count": 3,
+        "final_ids": [
+          "apple",
+          "banana",
+          "orange"
+        ],
+        "passed": true
+      }
+    },
+    {
+      "case": "task1_database",
+      "returncode": 0,
+      "passed": true,
+      "result": {
+        "query_target": "database",
+        "filter_mode": "fruit",
+        "dimension": 3,
+        "embedding_function": null,
+        "initial_count": 3,
+        "filtered_ids": [
+          "apple",
+          "banana"
+        ],
+        "ranking": [
+          "database",
+          "banana",
+          "apple"
+        ],
+        "distances": [
+          0.0,
+          1.3435028647337945,
+          1.4142135623730951
+        ],
+        "updated_apple": {
+          "color": "red",
+          "score": 100,
+          "category": "fruit"
+        },
+        "after_upsert_count": 4,
+        "final_count": 3,
+        "final_ids": [
+          "apple",
+          "banana",
+          "orange"
+        ],
+        "passed": true
+      }
+    },
+    {
+      "case": "task2_banana",
+      "returncode": 0,
+      "passed": true,
+      "result": {
+        "query_target": "banana",
+        "filter_mode": "fruit",
+        "dimension": 3,
+        "embedding_function": null,
+        "initial_count": 3,
+        "filtered_ids": [
+          "apple",
+          "banana"
+        ],
+        "ranking": [
+          "banana",
+          "apple",
+          "database"
+        ],
+        "distances": [
+          0.0,
+          0.07071068720656838,
+          1.3435028647337945
+        ],
+        "updated_apple": {
+          "color": "red",
+          "score": 100,
+          "category": "fruit"
+        },
+        "after_upsert_count": 4,
+        "final_count": 3,
+        "final_ids": [
+          "apple",
+          "banana",
+          "orange"
+        ],
+        "passed": true
+      }
+    },
+    {
+      "case": "task3_score95",
+      "returncode": 0,
+      "passed": true,
+      "result": {
+        "query_target": "apple",
+        "filter_mode": "score95",
+        "dimension": 3,
+        "embedding_function": null,
+        "initial_count": 3,
+        "filtered_ids": [
+          "apple",
+          "database"
+        ],
+        "ranking": [
+          "apple",
+          "banana",
+          "database"
+        ],
+        "distances": [
+          0.0,
+          0.07071068720656838,
+          1.4142135623730951
+        ],
+        "updated_apple": {
+          "color": "red",
+          "score": 100,
+          "category": "fruit"
+        },
+        "after_upsert_count": 4,
+        "final_count": 3,
+        "final_ids": [
+          "apple",
+          "banana",
+          "orange"
+        ],
+        "passed": true
+      }
+    }
+  ]
+}

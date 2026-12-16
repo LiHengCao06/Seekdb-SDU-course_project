@@ -2,6 +2,8 @@
 
 状态：设计建议，待 A 在 M0 实测 DDL 并由负责人确认 v1。不能把本文当成已执行的建表 SQL。
 
+2026-12-13 身份基线：users、readers、auth_sessions 已由核心框架在 SeekDB SQL 实测，准确 DDL 见 [auth.sql](../backend/app/sql/auth.sql)。auth_sessions 保存会话令牌哈希、CSRF 值与到期时间，并关联 users。A 的业务建表应复用这些主键和字段，新增业务表按本草案继续细化。接口接入见 [INTEGRATION.md](INTEGRATION.md)。
+
 ## ER 与关系
 
 ```mermaid
@@ -68,7 +70,7 @@ request_id 在借阅命令范围唯一；保存发起人/目标读者/图书以�
 
 最终用实际查询和 EXPLAIN 说明作用；B-tree 通常不能高效支持 `%词%` 任意子串匹配，不能把索引作用写成万能加速。小数据不承诺明显性能提升。
 
-## A 的 SQL 交付清单
+## SQL 交付清单（A 负责 001–003，负责人负责 004）
 
 | 文件 | 内容 |
 | --- | --- |

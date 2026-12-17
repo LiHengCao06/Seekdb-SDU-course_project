@@ -18,12 +18,15 @@ async function signedIn(session) {
   $("#login-view").hidden = true; $("#app-view").hidden = false;
   $("#identity-name").textContent = state.user.display_name;
   $("#identity-role").textContent = state.user.role === "ADMIN" ? "图书室管理员" : "普通读者";
+  $("#admin-books").hidden = $("#admin-loans").hidden = true;
   $("#nav-readers").hidden = state.user.role !== "ADMIN"; $("#nav-loans").hidden = state.user.role !== "READER";
   state.booksPage = state.loansPage = state.readersPage = 1;
   const epoch = state.epoch;
   try {
     const [meta, categories] = await Promise.all([api("/system"), api("/categories")]);
     if (epoch !== state.epoch) return;
+    $("#admin-books").hidden = state.user.role !== "ADMIN" || meta.components.catalog !== "connected";
+    $("#admin-loans").hidden = state.user.role !== "ADMIN" || meta.components.loans !== "connected";
     $("#demo-notice").hidden = !meta.demo;
     $("#category-filter").innerHTML = '<option value="">全部类别</option>' + categories.map(c => `<option value="${c.id}">${escape(c.name)}</option>`).join("");
   } catch (error) { if (state.user) toast(error.message, true); }

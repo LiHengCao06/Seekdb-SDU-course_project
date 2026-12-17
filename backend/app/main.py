@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.exceptions import HTTPException
 
-from .api import auth, portal, readers
+from .api import auth, portal, readers, books, loans, stats
 from .core.config import ROOT, Settings
 from .core.database import Database
 from .core.errors import ApiError, api_error_handler, error_response, validation_error_handler
@@ -94,6 +94,8 @@ def create_app(settings: Settings | None = None):
     app.include_router(auth.router)
     app.include_router(readers.router)
     app.include_router(portal.router)
+    for router in (books.router, loans.router, stats.router):
+        app.include_router(router)
     app.mount("/assets", StaticFiles(directory=ROOT / "frontend"), name="assets")
 
     @app.get("/", include_in_schema=False)

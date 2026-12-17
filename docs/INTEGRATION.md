@@ -1,3 +1,5 @@
+> 当前整合版见[运行及接口说明](../communication/handoffs/integrated-library.md)。下文记录原始分工约定。现在通过 Search.apply_change 向 SyncWorker 注入实例方法，服务内自动消费任务。
+
 # 队友接入手册：核心接口 v1
 
 基线分支 feat/backend-core。先同步此分支的框架与 DTO，再开发自己的服务；不需要修改读者页面的 URL 或字段。最终通过 PR 汇入 develop。

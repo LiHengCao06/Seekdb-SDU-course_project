@@ -4,7 +4,6 @@ from fastapi.testclient import TestClient
 import pymysql
 import pytest
 
-from backend.app.api import loans, stats
 from backend.app.services.loan_queries import build
 from backend.app.services.stats import summary
 from sql.init_library import initialize, statements
@@ -14,10 +13,6 @@ AS_OF = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 @pytest.fixture(scope="module")
 def app_for_queries(runtime):
-    # The lead owns router registration and will compose the read and write
-    # implementations. Register the routers against the real shared test app.
-    runtime.include_router(loans.router)
-    runtime.include_router(stats.router)
     database = runtime.state.database
     initialize(database, seed=True)
     original = runtime.state.integrations.loans

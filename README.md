@@ -2,7 +2,20 @@
 
 数据库系统综合应用实验：先完成关系数据库与借阅业务，再接入 SeekDB 中文语义检索（实验 0 + 实验 3）。
 
-当前版本已实现核心框架、SeekDB SQL 登录与会话、读者管理和读者页面。队友 A 已完成关系表、借阅查询、统计与管理员查询页。借阅写入与目录服务由团队分模块接入。
+整合版已接入 A 的关系表、借阅查询和统计，以及 B 的书目管理和同步任务。借还、续借、丢失损坏和语义找书使用同一个 SeekDB 实例。详见[整合交接](communication/handoffs/integrated-library.md)。
+
+## 启动整合版
+
+在 Ubuntu 仓库根目录使用[核心环境](docs/CORE_RUNBOOK.md)，并按[实验 3](labs/lab3/README.md)准备独立环境和本地 BGE 模型。已有账号和书目可跳过两条初始化命令。
+
+```bash
+source ~/seekdb-labs/library-core/.venv/bin/activate
+python -m backend.app.manage init-demo
+python -m backend.app.services.catalog_demo
+python -m backend.app.library serve
+```
+
+打开 http://127.0.0.1:8766/ 。管理员侧栏可进入图书管理和借阅统计。六本种子书用于功能演示，部分作者及书目信息为模拟数据。借阅会实际修改数据库。服务自带同步线程，同一嵌入式目录只启动一个进程。
 
 ## 队友 A 的交付内容
 

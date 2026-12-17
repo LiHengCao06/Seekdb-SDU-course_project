@@ -4,7 +4,10 @@ from fastapi import APIRouter, Depends, Query, Request
 
 from ..repositories.loans import list_loans
 from ..schemas import LoanPage, LoanView
-from ..security.dependencies import require_admin
+from ..security.dependencies import require_admin, require_csrf
+from ..schemas import Input
+from pydantic import Field
+from ..core.errors import ApiError
 
 router = APIRouter(prefix="/api/admin", tags=["loan administration"],
                    dependencies=[Depends(require_admin)])
@@ -29,3 +32,16 @@ def admin_loans(request: Request, page: int = Query(default=1, ge=1, le=1_000_00
                 overdue_only: bool = False):
     return list_loans(request.app.state.database, page=page, page_size=page_size,
                       reader_id=reader_id, state=state, overdue_only=overdue_only)
+
+
+class Resolution(Input):
+    state: Literal["LOST", "DAMAGED"]
+    resolution_note: str = Field(min_length=1, max_length=500)
+
+
+@router.post("/loans/{loan_id}/resolve", response_model=LoanView, dependencies=[Depends(require_csrf)])
+def resolve(request: Request, loan_id: int, payload: Resolution, actor=Depends(require_admin)):
+    service = request.app.state.integrations.loans
+    if not hasattr(type(service), "resolve"):
+        raise ApiError(503, "MODULE_NOT_CONNECTED", "异常处理服务未接入")
+    return service.resolve(actor, loan_id, payload.state, payload.resolution_note)

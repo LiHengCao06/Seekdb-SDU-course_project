@@ -17,7 +17,7 @@
 </section>
 <div id="app-view" class="app-shell" hidden>
   <aside class="sidebar"><a class="brand" href="/">阅<span> / </span>学院图书室</a><p class="nav-label">阅读空间</p>
-  <nav aria-label="主导航"><button data-view="catalog" class="nav-item active">▤ <span>馆藏书目</span></button><button data-view="loans" id="nav-loans" class="nav-item">▥ <span>我的借阅</span></button><button data-view="search" class="nav-item">⌕ <span>智能找书</span></button><button data-view="readers" id="nav-readers" class="nav-item" hidden>♙ <span>读者管理</span></button></nav>
+  <nav aria-label="主导航"><button data-view="catalog" class="nav-item active">▤ <span>馆藏书目</span></button><button data-view="loans" id="nav-loans" class="nav-item">▥ <span>我的借阅</span></button><button data-view="search" class="nav-item">⌕ <span>智能找书</span></button><button data-view="readers" id="nav-readers" class="nav-item" hidden>♙ <span>读者管理</span></button><a class="nav-item" id="admin-books" href="/assets/admin/catalog/index.html" hidden>▤ 图书管理</a><a class="nav-item" id="admin-loans" href="/assets/admin/loans/index.html" hidden>▥ 借阅与统计</a></nav>
   <div class="sidebar-foot"><p id="identity-name"></p><span id="identity-role" class="muted"></span><button id="logout" class="text-button">退出登录</button></div></aside>
   <main class="workspace"><header class="topbar"><span>学院图书室 <span class="divider">/</span> <b id="breadcrumb">馆藏书目</b></span><span class="top-note">发现 · 阅读 · 生长</span></header>
   <div id="demo-notice" class="demo-notice" hidden>联调演示：书目与借阅为样例数据，重启后重置。账号与读者管理正常保存。</div>

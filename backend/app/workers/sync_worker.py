@@ -30,8 +30,7 @@ class SyncWorker:
     def indexer(self):
         if self._apply_change is not None:
             return self._apply_change
-        from ..search import indexer  # provided by the lead (backend.app.search.indexer)
-        return indexer.apply_change
+        raise RuntimeError("No vector indexer configured")
 
     def pending_job_ids(self, limit=None):
         with self.database.connection() as conn, conn.cursor() as cursor:
@@ -136,7 +135,11 @@ def main(argv=None):
         result = {}
         if args.rebuild:
             result["rebuild"] = repository.rebuild_sync_jobs()
-        worker = SyncWorker(database, max_retries=args.max_retries, batch_size=args.limit)
+        from ..library import configure
+        from ..search.adapter import Search
+        configure()
+        search = Search(database, background=False)
+        worker = SyncWorker(database, search.apply_change, max_retries=args.max_retries, batch_size=args.limit)
         if args.watch:
             total = {}
             while True:

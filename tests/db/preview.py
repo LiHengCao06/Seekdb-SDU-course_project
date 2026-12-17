@@ -6,7 +6,6 @@ from tempfile import TemporaryDirectory
 
 import uvicorn
 
-from backend.app.api import loans, stats
 from backend.app.core.config import ROOT, Settings
 from backend.app.core.database import Database
 from backend.app.main import create_app
@@ -30,8 +29,6 @@ def main():
         finally:
             database.close()
         app = create_app(settings)
-        app.include_router(loans.router)
-        app.include_router(stats.router)
         with credentials.open("x", encoding="utf-8") as stream:
             json.dump({"username": "preview", "password": password}, stream)
         try:

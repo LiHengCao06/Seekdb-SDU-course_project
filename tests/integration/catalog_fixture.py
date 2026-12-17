@@ -4,7 +4,6 @@ from uuid import uuid4
 import secrets
 from fastapi.testclient import TestClient
 
-from backend.app.api import books
 from backend.app.core.config import Settings
 from backend.app.main import create_app
 
@@ -123,5 +122,4 @@ def make_settings(tmp_path):
 def build_app(tmp_path):
     settings = make_settings(tmp_path)
     app = create_app(settings)
-    app.include_router(books.router)
     return app

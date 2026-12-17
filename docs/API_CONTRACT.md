@@ -1,6 +1,6 @@
 # 核心 API 契约 v1.0
 
-本版本冻结负责人身份/读者接口与读者端桥接接口。机器契约见 [openapi.json](openapi.json)，类型定义见 backend/app/schemas.py，队友接入见 [INTEGRATION.md](INTEGRATION.md)。B 扩展图书写入与馆藏调整，A 扩展全馆查询和统计，负责人扩展丢失损坏处理；本版不会把这些未注册路由冒充已实现。
+本版本冻结负责人身份/读者接口与读者端桥接接口。机器契约见 [openapi.json](openapi.json)，类型定义见 backend/app/schemas.py，队友接入见 [INTEGRATION.md](INTEGRATION.md)。B 扩展图书写入与馆藏调整，A 扩展全馆查询和统计，负责人扩展丢失损坏处理；整合版已注册这些路由。完整清单以 OpenAPI 为准。
 
 ## 统一规则
 
@@ -30,6 +30,7 @@
 | POST /loans | 已登录+CSRF | book_id/request_id/可选 reader_id | 201 LoanView；读者只能指定本人，管理员可代办 |
 | POST /loans/{id}/return | 已登录+CSRF | 记录 id | 200 LoanView，服务需核对所有权 |
 | POST /loans/{id}/renew | 已登录+CSRF | 记录 id | 200 LoanView，服务需核对所有权 |
+| POST /admin/loans/{id}/resolve | ADMIN + CSRF | state 取 LOST 或 DAMAGED，resolution_note 1–500 字 | 200 LoanView，已结案返回 409 |
 | POST /search/semantic | 已登录+CSRF | SearchInput | 200 SearchView；默认服务未接入时为 503 |
 
 ## DTO

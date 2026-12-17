@@ -117,7 +117,7 @@ def test_worker_without_indexer_records_failure(env):
     assert stats["failed_final"] == 1
     job = env.jobs_for(book["id"])[0]
     assert job["state"] == "FAILED"
-    assert "ModuleNotFoundError" in job["last_error"]
+    assert "No vector indexer configured" in job["last_error"]
 
 
 def test_inactive_book_hidden_even_if_delete_index_fails(env):

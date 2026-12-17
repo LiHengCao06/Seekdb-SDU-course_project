@@ -5,3 +5,15 @@
 @media(min-width:1500px){.workspace{padding:0 64px}.book-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:1050px){.sidebar{padding:28px 16px}.app-shell{grid-template-columns:200px minmax(0,1fr)}.workspace{padding:0 25px}.book-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-bar{flex-wrap:wrap}.search-field{min-width:180px}.login-intro h1{font-size:39px}}@media(max-width:700px){.login-shell{display:block}.login-intro{padding:30px;min-height:230px}.login-intro .brand{top:27px}.login-intro .eyebrow{margin-top:45px}.login-intro h1{font-size:32px;margin-bottom:0}.intro-copy,.shelf{display:none}.login-panel{padding:35px 25px}.app-shell{display:block}.sidebar{height:auto;position:static;padding:18px 20px;border-right:0;border-bottom:1px solid var(--line)}.sidebar .brand{margin-bottom:18px}.nav-label,.sidebar-foot .muted{display:none}.sidebar nav{display:flex;gap:5px;flex-wrap:wrap}.nav-item{width:auto;padding:10px;font-size:14px;margin:0}.nav-item span{font-size:12px}.sidebar-foot{border:0;padding:12px 0 0;margin:0;flex-direction:row;justify-content:space-between;align-items:center}.sidebar-foot .text-button{margin:0}.workspace{padding:0 20px}.topbar{height:55px}.top-note{display:none}.view{padding-top:27px}h1{font-size:28px}.quiet-chip{display:none}.filter-bar{padding:12px;gap:12px}.filter-bar .search-field{flex-basis:100%}.book-grid{grid-template-columns:1fr}.book-card{min-height:270px}.section-caption span:last-child{display:none}.semantic-panel{padding:19px}.semantic-options{gap:12px;flex-wrap:wrap}.reader-form{grid-template-columns:1fr}.page-heading{align-items:flex-start}.page-heading .secondary{padding:10px;font-size:12px}}
 
 #edit-reader-form label{margin-bottom:18px}#edit-reader-form .primary{margin-top:6px}
+
+.password-field { position: relative; align-self: start; }
+.login-card .password-field { margin-bottom: 20px; }
+.login-card .password-field label { margin-bottom: 0; }
+.password-field input:not([type=checkbox]) { padding-right: 48px; }
+.password-toggle {
+  position: absolute; bottom: 1px; right: 1px;
+  width: 42px; height: 38px; display: grid; place-items: center;
+  color: #647973; background: transparent;
+}
+.password-toggle:hover, .password-toggle.visible { color: var(--accent); }
+.password-toggle:not(.visible) .slash { display: none; }

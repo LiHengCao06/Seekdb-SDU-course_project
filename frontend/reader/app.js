@@ -123,3 +123,26 @@ $("#edit-reader-form").addEventListener("submit", async event => {
   try {await api(`/readers/${form.elements.id.value}`, {method:"PATCH", body:{display_name:form.display_name.value,max_loans:Number(form.max_loans.value),loan_days:Number(form.loan_days.value)}});$("#reader-dialog").close();toast("读者资料已保存");await loadReaders();}
   catch(error){toast(error.message,true);}finally{button.disabled=false;}
 });
+
+for (const input of document.querySelectorAll('input[type="password"]')) {
+  const label = input.closest("label");
+  const field = document.createElement("div");
+  field.className = "password-field";
+  label.before(field);
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "password-toggle";
+  toggle.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4L20 20"/></svg>';
+  field.append(label, toggle);
+  function reveal(visible) {
+    input.type = visible ? "text" : "password";
+    toggle.title = visible ? "隐藏密码" : "显示密码";
+    toggle.setAttribute("aria-label", toggle.title);
+    toggle.classList.toggle("visible", visible);
+  }
+  reveal(false);
+  toggle.addEventListener("click", () => reveal(input.type === "password"));
+  input.form.addEventListener("reset", () => reveal(false));
+  input.form.addEventListener("submit", () => reveal(false));
+  field.closest("details")?.addEventListener("toggle", () => reveal(false));
+}

@@ -56,11 +56,11 @@ class CatalogRepository:
         if q:
             pattern = _like(q)
             clauses.append(
-                "(b.title LIKE %s ESCAPE '!' OR b.summary LIKE %s ESCAPE '!' OR c.name LIKE %s ESCAPE '!' "
+                "(b.isbn=%s OR b.title LIKE %s ESCAPE '!' OR b.summary LIKE %s ESCAPE '!' OR c.name LIKE %s ESCAPE '!' "
                 "OR EXISTS (SELECT 1 FROM book_authors ba2 JOIN authors a2 ON a2.id = ba2.author_id "
                 "WHERE ba2.book_id = b.id AND a2.name LIKE %s ESCAPE '!'))"
             )
-            args += [pattern, pattern, pattern, pattern]
+            args += [q, pattern, pattern, pattern, pattern]
         if category_id:
             clauses.append("b.category_id = %s")
             args.append(category_id)

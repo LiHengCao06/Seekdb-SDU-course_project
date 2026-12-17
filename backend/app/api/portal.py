@@ -59,3 +59,20 @@ def renew(request: Request, loan_id: int = Path(gt=0), user=Depends(current_user
 @router.post("/search/semantic", response_model=SearchView, dependencies=[Depends(require_csrf)])
 def semantic_search(payload: SearchInput, request: Request, user=Depends(current_user)):
     return request.app.state.integrations.search.query(user, payload)
+
+
+@router.get("/discover")
+def discover(request: Request, user=Depends(current_user)):
+    """Only public book data and aggregate lending counts leave this endpoint."""
+    services = request.app.state.integrations
+    if services.labels["catalog"] != "connected" or services.labels["loans"] != "connected":
+        return {"popular": [], "counts": {}, "newest": []}
+    with request.app.state.database.connection() as conn, conn.cursor() as cursor:
+        cursor.execute("SELECT category_id,COUNT(*) AS n FROM books WHERE status='ACTIVE' GROUP BY category_id")
+        counts = {row["category_id"]: row["n"] for row in cursor.fetchall()}
+        cursor.execute("SELECT b.id,b.title,COUNT(*) AS n FROM books b JOIN loans l ON l.book_id=b.id "
+                       "WHERE b.status='ACTIVE' AND l.borrowed_at>=UTC_TIMESTAMP()-INTERVAL 30 DAY "
+                       "GROUP BY b.id,b.title ORDER BY n DESC,b.id LIMIT 6")
+        popular = cursor.fetchall()
+        cursor.execute("SELECT id,title FROM books WHERE status='ACTIVE' ORDER BY id DESC LIMIT 6")
+        return {"counts": counts, "popular": popular, "newest": cursor.fetchall()}

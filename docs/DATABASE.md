@@ -16,6 +16,7 @@ erDiagram
   BOOKS ||--o{ BOOK_AUTHORS : has
   AUTHORS ||--o{ BOOK_AUTHORS : writes
   BOOKS ||--o{ LOANS : loaned
+  BOOKS ||--o| BOOK_VECTORS : indexes
   BOOKS ||--o{ SEARCH_SYNC_JOBS : synchronizes
 ```
 
@@ -83,3 +84,7 @@ request_id 在操作人范围唯一，DDL 使用 UNIQUE(operator_id, request_id)
 | sql/004_transactions.sql | 负责人维护借还事务与并发验证 |
 
 实测结果与负责人待接入事项见 [A 组交接](../communication/handoffs/member-a-database-loan-queries.md)。
+
+### 检索表
+
+[检索适配器](../backend/app/search/adapter.py)启动时创建 book_vectors(book_id 主键, content_version, embedding VECTOR(512))。book_id 与 books.id 逻辑关联，无物理外键。图书内容变化时写入同步任务，检索只关联版本一致且上架的书目，库存直接读 books。向量更新期间该书可能暂时搜不到。

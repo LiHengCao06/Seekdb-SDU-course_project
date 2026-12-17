@@ -56,6 +56,9 @@ def test_real_transactions(runtime, account, monkeypatch):
     winner = next(i for i, item in enumerate(result) if isinstance(item, tuple))
     loan, key = result[winner]
     user = users[winner]
+    public = admin["client"].get("/api/discover").json()
+    assert public["popular"] == [{"id": first, "title": loan.book.title, "n": 1}]
+    assert public["counts"][str(cat["id"])] == 2
     assert books.get_book(first)["available_copies"] == 0
     assert loans.borrow(user, user, first, key).id == loan.id
     assert loans.list_mine(user["id"], page=1, page_size=5).total == 1
@@ -84,6 +87,24 @@ def test_real_transactions(runtime, account, monkeypatch):
     response = admin["client"].post(url, headers=admin["headers"], json=data)
     assert response.status_code == 200, response.text
     assert response.json()["book"]["total_copies"] == 0
+
+
+    damaged = new_book()
+    record = loans.borrow(user, user, damaged, uuid4().hex)
+    with pytest.raises(ApiError) as duplicate:
+        loans.borrow(user, user, damaged, uuid4().hex)
+    assert duplicate.value.code == "DUPLICATE_LOAN"
+    with db.transaction() as conn, conn.cursor() as c:
+        c.execute("UPDATE loans SET borrowed_at=UTC_TIMESTAMP()-INTERVAL 32 DAY, "
+                  "due_at=UTC_TIMESTAMP()-INTERVAL 2 DAY WHERE id=%s", (record.id,))
+    with pytest.raises(ApiError) as overdue:
+        loans.renew(user, record.id)
+    assert overdue.value.code == "OVERDUE_RESTRICTED"
+    response = admin["client"].post(f"/api/admin/loans/{record.id}/resolve",
+                                    headers=admin["headers"],
+                                    json={"state": "DAMAGED", "resolution_note": "破损报废"})
+    assert response.status_code == 200, response.text
+    assert books.get_book(damaged)["total_copies"] == 0
 
 
 def test_vector_lifecycle(runtime):

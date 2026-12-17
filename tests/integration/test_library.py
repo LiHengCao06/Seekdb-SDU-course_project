@@ -136,3 +136,101 @@ def test_vector_lifecycle(runtime):
     with db.connection() as conn, conn.cursor() as cursor:
         cursor.execute("SELECT COUNT(*) AS n FROM book_vectors")
         assert cursor.fetchone()["n"] == 0
+
+@pytest.fixture
+def shelf(runtime):
+    """Two fictional titles and one copy each in a fresh embedded database."""
+    catalog_service = runtime.state.integrations.catalog
+    author = catalog_service.create_author("林小舟")
+    result = []
+    for category, title, isbn in [
+        ("科幻", "月球图书馆", "9780000000019"),
+        ("旅行", "山间旅行日志", "9780000000026"),
+    ]:
+        section = catalog_service.create_category(category)
+        result.append(catalog_service.create_book(dict(
+            title=title, summary="仿真馆藏", isbn=isbn, category_id=section["id"],
+            author_ids=[author["id"]], total_copies=1)))
+    return result
+
+
+def test_scenario_reader_handoff(shelf, account):
+    """甲按 ISBN 找书并续借，乙等待归还，随后借到同一册。"""
+    a, b = account(), account()
+    first, second = shelf
+    client = a["client"]
+    home = client.get("/api/discover").json()
+    assert home["popular"] == []
+    assert [row["id"] for row in home["newest"]] == [second["id"], first["id"]]
+    query = {"q": first["isbn"], "available_only": True}
+    matches = client.get("/api/books", params=query).json()
+    assert matches["total"] == 1
+    book_id = matches["items"][0]["id"]
+    assert book_id == first["id"]
+
+    def borrow(person):
+        return person["client"].post("/api/loans", headers=person["headers"],
+                                     json={"book_id": book_id, "request_id": uuid4().hex})
+
+    loan = borrow(a)
+    assert loan.status_code == 201, loan.text
+    url = f"/api/loans/{loan.json()['id']}"
+    assert client.post(url + "/renew", headers=a["headers"]).json()["renew_count"] == 1
+    assert b["client"].get("/api/books", params=query).json()["total"] == 0
+    denied = borrow(b)
+    assert denied.status_code == 409 and "OUT_OF_STOCK" in denied.text
+    assert b["client"].get("/api/loans/mine").json()["total"] == 0
+    assert client.post(url + "/return", headers=a["headers"]).json()["book"]["available_copies"] == 1
+    assert borrow(b).status_code == 201
+    assert client.get("/api/loans/mine").json()["items"][0]["state"] == "RETURNED"
+    assert b["client"].get("/api/loans/mine").json()["items"][0]["state"] == "ACTIVE"
+    assert client.get("/api/discover").json()["popular"] == [
+        {"id": book_id, "title": first["title"], "n": 2}]
+
+
+def test_scenario_shelf_rotation(runtime, shelf, account):
+    """管理员下架书目后，读者的分类计数、书架与查询同步变化。"""
+    client = account()["client"]
+    first, second = shelf
+    category = client.get(f"/api/books/{first['id']}").json()["category"]["id"]
+    params = {"category_id": category, "q": "林小舟"}
+    assert client.get("/api/books", params=params).json()["total"] == 1
+    runtime.state.integrations.catalog.deactivate_book(first["id"])
+    home = client.get("/api/discover").json()
+    assert str(category) not in home["counts"]
+    assert [row["id"] for row in home["newest"]] == [second["id"]]
+    assert client.get("/api/books", params=params).json()["total"] == 0
+
+def test_scenario_semantic_stock(runtime, shelf, account, monkeypatch):
+    """借还只改变库存，同一份向量应即时反映可借性。"""
+    from pathlib import Path
+    from backend.app.library import configure
+    from backend.app.search.adapter import Search
+
+    if not (Path.home() / "seekdb-labs/models/bge-small-zh-v1.5/model.safetensors").is_file():
+        pytest.skip("Requires local lab3 BGE model")
+    configure()
+    search = Search(runtime.state.database, background=False)
+    monkeypatch.setattr(runtime.state.integrations, "search", search)
+    for _ in shelf:
+        search.worker.process_once()
+    person = account()
+    client, headers = person["client"], person["headers"]
+    target = shelf[0]["id"]
+    category = client.get(f"/api/books/{target}").json()["category"]["id"]
+
+    def find(available):
+        response = client.post("/api/search/semantic", headers=headers, json={
+            "query": "太空中的藏书馆", "category_id": category, "available_only": available})
+        assert response.status_code == 200, response.text
+        return [(row["book"]["id"], row["book"]["available_copies"])
+                for row in response.json()["items"]]
+
+    assert find(True) == [(target, 1)]
+    loan = client.post("/api/loans", headers=headers,
+                       json={"book_id": target, "request_id": uuid4().hex})
+    assert loan.status_code == 201
+    assert find(True) == []
+    assert find(False) == [(target, 0)]
+    assert client.post(f"/api/loans/{loan.json()['id']}/return", headers=headers).status_code == 200
+    assert find(True) == [(target, 1)]
